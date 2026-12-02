@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GeckoSentinel — Autonomous Solana Long-Tail AI Agent</title>
+  <style>
+    :root { --bg:#070b14; --card:#0f1626; --card2:#141e33; --border:#1f2d47; --text:#e8eef8; --muted:#8ea0bd; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --purple:#9945ff; --teal:#14f195; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:radial-gradient(circle at top right,#161b33 0%,var(--bg) 55%); color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:22px; min-height:100vh; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+    h1 { font-size:24px; font-weight:800; letter-spacing:-0.4px; background:linear-gradient(90deg,var(--purple),var(--teal)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    .pill-banner { display:inline-block; background:#0d2520; border:1px solid #14f19544; color:var(--teal); font-size:11px; padding:3px 9px; border-radius:999px; margin-left:8px; vertical-align:middle; }
+    .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    button, select, input { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 13px; font-size:13px; }
+    button { cursor:pointer; transition:opacity .15s; }
+    button:hover { opacity:.88; }
+    button.primary { background:linear-gradient(90deg,var(--purple),#6366f1); border:none; font-weight:600; }
+    button.teal { background:linear-gradient(90deg,#059669,#10b981); border:none; font-weight:600; }
+    button.phantom { background:#512da8; border:none; font-weight:600; }
+    .macro { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:13px 16px; }
+    .kpi .lbl { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+    .kpi .val { font-size:19px; font-weight:700; margin-top:5px; }
+    .pos { color:var(--green); } .neg { color:var(--red); }
+    .grid-layout { display:grid; grid-template-columns:1fr 340px; gap:16px; align-items:start; }
+    @media (max-width: 1120px) { .grid-layout { grid-template-columns:1fr; } }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .panel-hdr { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:var(--card2); }
+    .panel-hdr h2 { font-size:14px; font-weight:700; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; }
+    tr:hover td { background:#131d32; }
+    .badge { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; display:inline-block; }
+    .LOW { background:#064e3b; color:#6ee7b7; }
+    .MEDIUM { background:#78350f; color:#fcd34d; }
+    .HIGH, .CRITICAL { background:#7f1d1d; color:#fca5a5; }
+    .ACCUMULATE_CANDIDATE { background:#065f46; color:#34d399; }
+    .WATCH { background:#1e3a8a; color:#93c5fd; }
+    .AVOID { background:#7f1d1d; color:#fca5a5; }
+    .NEUTRAL { background:#1f2937; color:#9ca3af; }
+    .reasons { color:var(--muted); font-size:11px; margin-top:3px; }
+    .side-body { padding:14px; display:flex; flex-direction:column; gap:12px; }
+    .audit-box { background:#0a101d; border:1px solid var(--border); border-radius:8px; padding:11px; font-size:12px; line-height:1.55; }
+    .alert-item { background:#0a101d; border-left:3px solid var(--teal); border-radius:6px; padding:9px 11px; font-size:12px; }
+    .btn-sm { padding:4px 8px; font-size:11px; border-radius:6px; background:#1c2842; border:1px solid var(--border); }
+    .disclaimer { margin-top:16px; color:var(--muted); font-size:11px; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GeckoSentinel <span class="pill-banner">Analytics & Simulation Only · Non-Custodial</span></h1>
+      <div class="sub">Autonomous Solana Long-Tail Alpha & Rug-Guard AI Agent · Live CoinGecko/GeckoTerminal API + Solana Mainnet RPC + Native MCP Server</div>
+    </div>
+    <div class="controls">
+      <select id="feed" onchange="scan()">
+        <option value="trending">Solana Trending Pools</option>
+        <option value="new">Solana New Pools</option>
+      </select>
+      <button class="primary" onclick="scan()">Run Agent Scan</button>
+      <button class="teal" onclick="runCycle()">Log Autonomous Cycle</button>
+      <button class="phantom" id="walletBtn" onclick="connectPhantom()">Connect Phantom (Read-Only)</button>
+    </div>
+  </header>
+
+  <div class="macro" id="macro"></div>
+
+  <div class="grid-layout">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Live Solana Long-Tail Pool Radar</h2>
+        <span id="scanMeta" style="font-size:12px;color:var(--muted)">Ready</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Pool / DEX</th>
+            <th>Price (USD)</th>
+            <th>Liquidity</th>
+            <th>1h Vol / Buy%</th>
+            <th>1h / 24h Chg</th>
+            <th>Solana SPL Audit</th>
+            <th>Alpha</th>
+            <th>Risk / Decision</th>
+            <th>Inspect</th>
+          </tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="9" style="text-align:center;padding:26px;color:var(--muted)">Fetching live CoinGecko & Solana Mainnet RPC data...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="panel">
+        <div class="panel-hdr"><h2>On-Chain Audit & Swap Simulator</h2></div>
+        <div class="side-body">
+          <div style="display:flex;gap:6px;">
+            <input id="mintInput" placeholder="Paste Solana SPL Mint..." style="flex:1;min-width:0;" />
+            <button class="primary" onclick="inspectMint()">Audit</button>
+          </div>
+          <div class="audit-box" id="auditBox">Click <b>Inspect</b> on any pool or paste any Solana SPL mint address to run a live Solana Mainnet RPC security check & read-only 0.1 SOL Jupiter route simulation.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2>Autonomous Agent Alerts</h2>
+          <span id="scanCount" style="font-size:11px;color:var(--teal)">0 cycles</span>
+        </div>
+        <div class="side-body" id="alertsBox">
+          <div style="color:var(--muted);font-size:12px;">Loading persisted agent alerts...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">GeckoSentinel provides real-time on-chain analytics, risk monitoring, and read-only swap route simulations only. No custody of private keys and no automated real-money execution.</div>
+
+  <script>
+    const fmt = (n) => n >= 1e6 ? '$'+(n/1e6).toFixed(2)+'M' : n >= 1e3 ? '$'+(n/1e3).toFixed(1)+'K' : '$'+Number(n||0).toFixed(2);
+    const fmtP = (p) => p < 0.01 ? '$'+Number(p||0).toExponential(3) : '$'+Number(p||0).toFixed(4);
+
+    async function connectPhantom() {
+      const btn = document.getElementById('walletBtn');
+      if (!window.solana || !window.solana.isPhantom) {
+        alert('Phantom wallet extension not detected. GeckoSentinel works fully in read-only analytics & simulation mode without a wallet.');
+        return;
+      }
+      const resp = await window.solana.connect();
+      const pk = resp.publicKey.toString();
+      btn.textContent = 'Phantom: ' + pk.slice(0, 4) + '...' + pk.slice(-4);
+    }
+
+    async function inspectMint(mintArg, nameArg) {
+      const mint = mintArg || document.getElementById('mintInput').value.trim();
+      if (!mint) return;
+      document.getElementById('mintInput').value = mint;
+      const box = document.getElementById('auditBox');
+      box.innerHTML = 'Querying Solana Mainnet RPC + Jupiter quote simulator...';
+      const [aud, quo] = await Promise.all([
+        fetch('/api/audit?mint=' + encodeURIComponent(mint)).then(r => r.json()),
+        fetch('/api/quote?mint=' + encodeURIComponent(mint)).then(r => r.json()).catch(() => ({}))
+      ]);
+      const flags = (aud.risk_flags || []).length ? aud.risk_flags.join(', ') : 'None detected';
+      box.innerHTML = `
+        <div><b>${nameArg || mint.slice(0,8)+'...'}</b></div>
+        <div style="color:var(--muted);font-size:11px;margin-bottom:6px;word-break:break-all;">${mint}</div>
+        <div>• Mint Authority Revoked: <b>${aud.mint_authority_revoked ? '✅ Yes' : '⚠️ No / Unknown'}</b></div>
+        <div>• Freeze Authority Revoked: <b>${aud.freeze_authority_revoked ? '✅ Yes' : '⚠️ No / Unknown'}</b></div>
+        <div>• Top-5 Holder Share: <b>${aud.top5_holder_pct != null ? aud.top5_holder_pct + '%' : 'N/A'}</b></div>
+        <div>• Risk Flags: <b>${flags}</b></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
+        <div style="color:var(--teal);font-weight:600;">Jupiter Read-Only Simulation (0.1 SOL)</div>
+        <div>• Route Hops: <b>${quo.route_hops ?? 'N/A'}</b> · Price Impact: <b>${quo.price_impact_pct != null ? (Number(quo.price_impact_pct)*100).toFixed(3)+'%' : 'N/A'}</b></div>
+      `;
+    }
+
+    async function loadAlerts() {
+      const d = await fetch('/api/alerts').then(r => r.json());
+      document.getElementById('scanCount').textContent = (d.total_scans || 0) + ' cycles';
+      const box = document.getElementById('alertsBox');
+      if (!d.alerts || !d.alerts.length) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:12px;">No alerts yet. Click "Log Autonomous Cycle" to persist a scan.</div>';
+        return;
+      }
+      box.innerHTML = d.alerts.slice(0, 6).map(a => `
+        <div class="alert-item">
+          <div style="display:flex;justify-content:space-between;">
+            <b>${a.symbol}</b>
+            <span class="badge ${a.decision}">${a.decision}</span>
+          </div>
+          <div class="reasons">Alpha ${a.alpha_score} · Risk ${a.risk_grade} · Liq ${fmt(a.reserve_usd)}</div>
+          <div class="reasons">${a.created_at}</div>
+        </div>
+      `).join('');
+    }
+
+    async function runCycle() {
+      const feed = document.getElementById('feed').value;
+      await fetch('/api/run-cycle?feed=' + encodeURIComponent(feed));
+      await loadAlerts();
+    }
+
+    async function scan() {
+      const feed = document.getElementById('feed').value;
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">Agent scanning CoinGecko + auditing Solana Mainnet SPL mints...</td></tr>';
+      const data = await fetch('/api/scan?feed=' + encodeURIComponent(feed) + '&audit=6').then(r => r.json());
+      document.getElementById('scanMeta').textContent = (data.pools || []).length + ' live pools · ' + new Date().toLocaleTimeString();
+
+      const m = data.macro || {};
+      const items = [
+        ['SOL / USD', m.solana],
+        ['BTC / USD', m.bitcoin],
+        ['ETH / USD', m.ethereum],
+        ['JUP / USD', m['jupiter-exchange-solana']],
+        ['BONK / USD', m.bonk],
+      ];
+      document.getElementById('macro').innerHTML = items.map(([lbl, v]) => {
+        if (!v) return '';
+        const chg = Number(v.usd_24h_change || 0);
+        return `<div class="kpi"><div class="lbl">${lbl}</div><div class="val">${fmtP(v.usd)} <span class="${chg>=0?'pos':'neg'}" style="font-size:13px">${chg>=0?'+':''}${chg.toFixed(2)}%</span></div></div>`;
+      }).join('');
+
+      tbody.innerHTML = (data.pools || []).map(p => {
+        const oc = p.onchain || {};
+        const auditHtml = oc.verified
+          ? `Mint:${oc.mint_authority_revoked?'✅':'⚠️'} Freeze:${oc.freeze_authority_revoked?'✅':'⚠️'}`
+          : '<span style="color:var(--muted)">Click Inspect</span>';
+        return `<tr>
+          <td><strong>${p.name}</strong><div class="reasons">${p.dex}</div></td>
+          <td>${fmtP(p.price_usd)}</td>
+          <td>${fmt(p.reserve_usd)}<div class="reasons">Liq/FDV ${p.liq_fdv_pct}%</div></td>
+          <td>${fmt(p.vol_h1_usd)}<div class="reasons">Buys ${p.buy_ratio_h1}%</div></td>
+          <td><span class="${p.chg_h1>=0?'pos':'neg'}">${p.chg_h1>=0?'+':''}${p.chg_h1.toFixed(1)}%</span> / <span class="${p.chg_h24>=0?'pos':'neg'}">${p.chg_h24>=0?'+':''}${p.chg_h24.toFixed(1)}%</span></td>
+          <td>${auditHtml}</td>
+          <td><strong>${p.alpha_score}</strong></td>
+          <td><span class="badge ${p.risk_grade}">${p.risk_grade}</span> <span class="badge ${p.decision}">${p.decision}</span><div class="reasons">${(p.reasons||[]).slice(0,2).join(' · ')}</div></td>
+          <td><button class="btn-sm" onclick="inspectMint('${p.base_mint}','${p.name.replace(/'/g,'')}')">Inspect</button></td>
+        </tr>`;
+      }).join('');
+    }
+    scan();
+    loadAlerts();
+  </script>
+</body>
+</html>
